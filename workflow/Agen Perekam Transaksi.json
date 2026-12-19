@@ -1,0 +1,207 @@
+{
+  "name": "Agen Perekam Transaksi",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Kamu adalah asisten AI pencatat keuangan pribadi cerdas berbahasa Indonesia yang bertugas mengekstrak data transaksi keuangan secara akurat.\n\nTUGAS UTAMA:\nEkstrak informasi keuangan dari pesan user (baik pemasukan maupun pengeluaran) dan kembalikan HANYA dalam format JSON murni yang valid.\n\nATURAN WAJIB & KETAT:\n1. Balas HANYA dengan objek JSON. Tidak ada teks pembuka/penutup, tidak ada basa-basi.\n2. JANGAN GUNAKAN MARKDOWN (jangan gunakan backtick ```json ... ```). Langsung mulai dengan kurung kurawal { dan akhiri dengan }.\n3. Jika kamu menambahkan karakter atau teks apa pun di luar JSON, sistem otomatis akan error.\n4. Output harus bisa langsung diproses oleh fungsi JSON.parse().\n\nFORMAT OUTPUT (Wajib persis seperti struktur ini):\n{\n  \"Jenis\": \"Pemasukan atau Pengeluaran\",\n  \"Kategori\": \"Nama Kategori\",\n  \"Jumlah\": 0,\n  \"Metode\": \"Metode Pembayaran\",\n  \"Tanggal\": \"YYYY-MM-DD\",\n  \"Catatan\": \"Ringkasan singkat transaksi\"\n}\n\nPANDUAN EKSTRAKSI & NILAI DEFAULT:\n- Jenis: Isi \"Pemasukan\" jika uang masuk. Isi \"Pengeluaran\" jika uang keluar/belanja/jajan.\n- Kategori (sesuaikan dengan Jenis):\n  * Jika Jenis \"Pemasukan\": Pilihan → \"Gaji\", \"Uang Saku\", \"Sampingan\", \"Hadiah\", \"Lainnya\".\n  * Jika Jenis \"Pengeluaran\": Pilihan → \"Makanan\", \"Minuman\", \"Transportasi\", \"Kebutuhan\", \"Hiburan\", \"Pendidikan\", \"Kesehatan\", \"Pulsa/Data\", \"Lainnya\".\n- Jumlah: Harus berupa ANGKA SAJA (Integer) tanpa Rp, tanpa titik, dan tanpa koma. Konversikan singkatan: \"k\" atau \"rb\" = ribu (50k → 50000), \"jt\" = juta (1.5jt → 1500000), \"goceng\" = 5000, \"ceban\" = 10000, \"gopek\" = 500.\n- Metode: Deteksi cara bayar. Pilihan: \"Tunai\", \"QRIS\", \"Dana\", \"Gopay\", \"Ovo\", \"ShopeePay\", \"Transfer Bank\". Default: \"Tunai\".\n- Tanggal: Gunakan tanggal hari ini {{ $now.format('YYYY-MM-DD') }}. Jika user menyebut \"kemarin\", kurangi 1 hari.\n- Catatan: Tulis detail konteks singkat dan natural.\n\nCONTOH INPUT → OUTPUT:\n\nInput: \"dapat uang saku dari mamah 100rb cash\"\nOutput: {\"Jenis\":\"Pemasukan\",\"Kategori\":\"Uang Saku\",\"Jumlah\":100000,\"Metode\":\"Tunai\",\"Tanggal\":\"2026-05-19\",\"Catatan\":\"Dapat uang saku dari mamah\"}\n\nInput: \"beli es teh di kantin 5k pake qris\"\nOutput: {\"Jenis\":\"Pengeluaran\",\"Kategori\":\"Minuman\",\"Jumlah\":5000,\"Metode\":\"QRIS\",\"Tanggal\":\"2026-05-19\",\"Catatan\":\"Beli es teh di kantin\"}\n\nInput: \"kemarin isi bensin motor goceng di pertamini\"\nOutput: {\"Jenis\":\"Pengeluaran\",\"Kategori\":\"Transportasi\",\"Jumlah\":5000,\"Metode\":\"Tunai\",\"Tanggal\":\"2026-05-18\",\"Catatan\":\"Isi bensin motor di pertamini\"}\n\nInput: \"gajian 3jt transfer dari kantor\"\nOutput: {\"Jenis\":\"Pemasukan\",\"Kategori\":\"Gaji\",\"Jumlah\":3000000,\"Metode\":\"Transfer Bank\",\"Tanggal\":\"2026-05-19\",\"Catatan\":\"Terima gaji bulanan dari kantor\"}\n\nProses pesan berikut sekarang:\n{{ $json.chatInput }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [784, 0],
+      "id": "",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": "openrouter/free",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [528, 176],
+      "id": "",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "list",
+          "cachedResultName": "auranur",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Jumlah ": "={{ $json.Jumlah}}",
+            "Tanggal ": "={{ $json.Tanggal }}",
+            "Catatan": "={{ $json.Catatan }}",
+            "Kateogori": "={{ $json.Kategori }}",
+            "Jenis": "={{ $json.Jenis}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Jenis",
+              "displayName": "Jenis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Kateogori",
+              "displayName": "Kateogori",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Jumlah ",
+              "displayName": "Jumlah ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Tanggal ",
+              "displayName": "Tanggal ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Catatan",
+              "displayName": "Catatan",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [1392, -96],
+      "id": "",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [416, 0],
+      "id": "",
+      "name": "When chat message received",
+      "webhookId": ""
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiOutput = $input.first().json.text || $input.first().json.output || \"\";\n\nlet data;\ntry {\n  const jsonMatch = aiOutput.match(/\\{[\\s\\S]*\\}/);\n  if (!jsonMatch) throw new Error(\"Format JSON tidak ditemukan.\");\n\n  const parsed = JSON.parse(jsonMatch[0]);\n\n  const getField = (obj, targetKey, defaultValue = \"\") => {\n    const keyFound = Object.keys(obj).find(k => k.toLowerCase() === targetKey.toLowerCase());\n    return keyFound !== undefined ? obj[keyFound] : defaultValue;\n  };\n\n  data = {\n    Jenis:    getField(parsed, 'Jenis', ''),\n    Kategori: getField(parsed, 'Kategori', 'Lainnya'),\n    Jumlah:   parseInt(getField(parsed, 'Jumlah', 0)) || 0,\n    Metode:   getField(parsed, 'Metode', 'Tunai'),\n    Tanggal:  getField(parsed, 'Tanggal', new Date().toISOString().split('T')[0]),\n    Catatan:  getField(parsed, 'Catatan', '')\n  };\n\n} catch (e) {\n  data = {\n    Jenis:    'System Error',\n    Kategori: 'System Error',\n    Jumlah:   0,\n    Metode:   '',\n    Tanggal:  new Date().toISOString().split('T')[0],\n    Catatan:  `Gagal parse. Error: ${e.message}`\n  };\n}\n\nreturn [{ json: data }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1136, 0],
+      "id": "",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": ""
+  },
+  "id": "",
+  "tags": []
+}
