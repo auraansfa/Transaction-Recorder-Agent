@@ -27,10 +27,6 @@ The AI Agent instantly processes the message and:
 3. Connect the chat trigger node and set your target spreadsheet columns (e.g., `Date`, `Type`, `Category`, `Amount`, `Description`).
 4. Activate the workflow and send your first transaction message!
 
-## 📸 Preview
-*(Opsional: tambahkan screenshot workflow n8n dan contoh hasil di Google Sheets di sini)*
-![Workflow Preview](link-gambar-kamu.png)
-
 ## 💭 Project Philosophy
 This isn't a massive enterprise project—but it's real, it works, and I use it every day. To me, this is the essence of automation: not about flashy technology, but about eliminating the small friction that wastes time every single day.
 
